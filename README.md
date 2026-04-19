@@ -1,12 +1,6 @@
 # arc42-Architekturdokumentation
 ## Thesis-Matching-Plattform
 
-Version: 1.0  
-Status: Final  
-Autoren: Team Thesis-Matching
-
----
-
 # Inhaltsverzeichnis
 
 1. [Einleitung und Ziele](#1-einleitung-und-ziele)
