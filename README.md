@@ -1,3 +1,9 @@
+# Thesis-Matching-Plattform
+
+Die Thesis-Matching-Plattform ist eine webbasierte Anwendung, die Studierende bei der Suche nach passenden Betreuungspersonen und Abschlussarbeitsthemen unterstützt. Nutzer können Betreuerprofile durchsuchen, Themen verwalten und über eine Matching-Funktion passende Vorschläge auf Basis von Interessen und bestandenen Veranstaltungen erhalten.
+
+Technisch wurde das Projekt mit **Java**, **Spring Boot** und **PostgreSQL** umgesetzt. Die Architektur folgt dem Prinzip der **Onion Architecture**, wodurch Fachlogik, Anwendungsschicht, Webschicht und Persistenz klar voneinander getrennt sind. Für die Authentifizierung wird **GitHub OAuth2** verwendet, ergänzt durch rollenbasierte Zugriffskontrolle für Studierende, Betreuende und Administratoren. Das Deployment ist über **Docker Compose** vorgesehen.
+
 # arc42-Architekturdokumentation
 ## Thesis-Matching-Plattform
 
