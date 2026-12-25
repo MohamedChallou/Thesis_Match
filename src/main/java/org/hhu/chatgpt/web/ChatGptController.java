@@ -9,8 +9,6 @@ import org.hhu.chatgpt.application.applicationservice.ThemaListItem;
 import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.domain.model.*;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,11 +37,7 @@ public class ChatGptController {
     }
 
     @GetMapping("/home")
-    public String home(OAuth2AuthenticationToken auth) {
-        OAuth2User user = auth.getPrincipal();
-        Integer id = user.getAttribute("id");
-        System.out.println(user);
-        System.out.println(id);
+    public String home() {
         return "student/home";
     }
 

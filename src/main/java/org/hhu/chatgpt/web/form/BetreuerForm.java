@@ -17,12 +17,15 @@ public class BetreuerForm {
     private Integer fachId;
 
     @NotBlank(message = "Titel muss ausgewählt werden!")
+    @Size(max = 50, message = "Darf maximal 50 Zeichen haben.")
     private String titel;
 
     @NotBlank(message = "Darf nicht leer sein!")
+    @Size(max = 50, message = "Darf maximal 50 Zeichen haben.")
     private String firstName;
 
     @NotBlank(message = "Darf nicht leer sein!")
+    @Size(max = 50, message = "Darf maximal 50 Zeichen haben.")
     private String lastName;
 
     @NotBlank(message = "E-Mail darf nicht leer sein")
@@ -33,7 +36,7 @@ public class BetreuerForm {
     )
     private String email;
 
-    @Pattern(regexp = "^[0-9+\\-\\s]{6,12}$",
+    @Pattern(regexp = "^([0-9+\\-\\s]{6,12})?$",
             message = "Ungültiges Telefonnummernformat")
     private String phone;
 
@@ -69,6 +72,6 @@ public class BetreuerForm {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
-    public void setPhone(String phone) { this.phone = phone; }
+    public void setPhone(String phone) { this.phone = (phone == null || phone.isBlank()) ? null : phone; }
     public void setTags(Set<String> tags) { this.tags = (tags == null) ? new HashSet<>() : new HashSet<>(tags); }
 }
