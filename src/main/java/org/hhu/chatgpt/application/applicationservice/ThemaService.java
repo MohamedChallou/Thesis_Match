@@ -1,12 +1,13 @@
 package org.hhu.chatgpt.application.applicationservice;
 
-import org.hhu.chatgpt.domain.model.ThemaListItem;
 import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.Thema;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class ThemaService {
@@ -15,6 +16,23 @@ public class ThemaService {
 
     public ThemaService(BetreuerRepository betreuerRepository) {
         this.betreuerRepository = betreuerRepository;
+    }
+
+    public boolean addThema(Integer betreuerFachId, Thema thema) {
+        Optional<Betreuer> betreuer = betreuerRepository.findByFachId(betreuerFachId);
+        betreuer.ifPresent(b -> {
+            b.addThema(thema);
+            betreuerRepository.save(b);
+        });
+        return betreuer.isPresent();
+    }
+
+    /** Löscht nur Themen, die zur angegebenen Betreuungsperson gehören. */
+    public boolean deleteThema(Integer betreuerFachId, UUID themaId) {
+        Optional<Betreuer> betreuer = betreuerRepository.findByFachId(betreuerFachId)
+                .filter(b -> b.removeThema(themaId));
+        betreuer.ifPresent(betreuerRepository::save);
+        return betreuer.isPresent();
     }
 
     public List<ThemaListItem> getGefilterteThemen(String search, String tag, String requirement) {

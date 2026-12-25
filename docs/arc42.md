@@ -146,8 +146,8 @@ Die Domäne bleibt frameworkfrei und gut testbar.
 
 ### Matching als Domain-Logik
 
-Matching wird über `Matching`, `MatchingService` und `MatchingResult` implementiert.  
-Die Logik liegt vollständig im Domain-/Application-Layer.
+Die Berechnung liegt vollständig in den Domänenklassen `Matching` und `MatchingResult`.  
+`MatchingService` lädt nur die Betreuenden und ruft die Domäne auf.
 
 ---
 
@@ -178,7 +178,8 @@ Siehe Datei:
 
 ### Web Layer
 Verarbeitet HTTP-Anfragen.  
-Enthält keine Geschäftslogik.
+Enthält keine Geschäftslogik und greift nur über die Application Services auf Daten zu.  
+Eingaben landen in Formularobjekten (`BetreuerForm`, `ThemaForm`) und werden dort validiert.
 
 ### Security Layer
 Konfiguriert OAuth2 und Rollen.  
@@ -188,8 +189,10 @@ Zugriff wird über Annotationen wie `@AdminOnly` geregelt.
 Orchestriert Anwendungsfälle wie:
 
 - Betreuer anlegen
-- Thema hinzufügen
+- Thema hinzufügen und löschen
 - Matching durchführen
+
+Definiert das Interface `BetreuerRepository`, das der Persistence Adapter implementiert.
 
 ### Domain Layer
 Enthält fachliche Logik:
@@ -200,7 +203,7 @@ Enthält fachliche Logik:
 - TagCatalog
 - VeranstaltungCatalog
 
-Diese Schicht ist unabhängig von Spring.
+Diese Schicht hängt nur vom JDK ab, nicht von Spring oder Jakarta Validation.
 
 ### Persistence Adapter
 Implementiert Repository-Interfaces.  
@@ -311,7 +314,7 @@ Die Anwendung läuft serverseitig und wird über HTTP aufgerufen.
 | Risiko | Maßnahme |
 |--------|----------|
 | Lost Updates | Versionierung |
-| Schichtenverletzung | ArchUnit |
+| Schichtenverletzung | ArchUnit: Schichten, frameworkfreie Domäne, kein Repository-Zugriff aus dem Web Layer |
 | Zu große Aggregate | Regelmäßige DDD-Überprüfung |
 
 ---

@@ -1,4 +1,4 @@
-package org.hhu.chatgpt.config.annotations;
+package org.hhu.chatgpt.web.annotations;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

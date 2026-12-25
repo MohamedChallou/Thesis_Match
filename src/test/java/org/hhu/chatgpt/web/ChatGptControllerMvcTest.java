@@ -15,7 +15,7 @@ import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.MatchingResult;
 import org.hhu.chatgpt.domain.model.Thema;
-import org.hhu.chatgpt.domain.model.ThemaListItem;
+import org.hhu.chatgpt.application.applicationservice.ThemaListItem;
 import org.hhu.chatgpt.helper.WithMockOAuth2User;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -126,7 +126,7 @@ class ChatGptControllerMvcTest {
         mockMvc.perform(get("/matching"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("student/matching"))
-                .andExpect(model().attributeExists("matching"))
+                .andExpect(model().attributeExists("allKurse", "allInteressen"))
                 .andExpect(model().attributeDoesNotExist("results"));
 
         verifyNoInteractions(matchingService);
@@ -155,7 +155,7 @@ class ChatGptControllerMvcTest {
                         .param("interessen", "KI", "ML"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("student/matching"))
-                .andExpect(model().attributeExists("matching"))
+                .andExpect(model().attributeExists("allKurse", "allInteressen"))
                 .andExpect(model().attribute("results", results));
 
         verify(matchingService).getMatchingResults(

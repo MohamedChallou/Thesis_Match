@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
 import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
 import org.hhu.chatgpt.domain.model.Betreuer;
+import org.hhu.chatgpt.domain.model.Thema;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -67,13 +68,32 @@ class BetreuerWriteServiceTest {
     }
 
     @Test
-    @DisplayName("Die Methode updateProfile() speichert den übergebenen Betreuer im Repository.")
+    @DisplayName("Die Methode updateProfile() speichert die neuen Profildaten und behält die vorhandenen Themen.")
     void test3() {
+        Thema thema = new Thema("KI", "Desc", Set.of("AI"), Set.of("OS"));
+        Betreuer existing = b(20);
+        existing.addThema(thema);
         Betreuer updated = b(20);
+        when(repository.findByFachId(20)).thenReturn(Optional.of(existing));
 
-        service.updateProfile(updated);
+        boolean result = service.updateProfile(updated);
 
+        assertThat(result).isTrue();
+        assertThat(updated.getThemenSet()).containsExactly(thema);
+        verify(repository).findByFachId(20);
         verify(repository).save(updated);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("Die Methode updateProfile() speichert nichts und gibt false zurück, wenn das Profil nicht existiert.")
+    void test6() {
+        when(repository.findByFachId(20)).thenReturn(Optional.empty());
+
+        boolean result = service.updateProfile(b(20));
+
+        assertThat(result).isFalse();
+        verify(repository).findByFachId(20);
         verifyNoMoreInteractions(repository);
     }
 

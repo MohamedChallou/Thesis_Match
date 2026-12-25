@@ -49,7 +49,7 @@
                         <label class="form-label fw-semibold">Bestandene Kurse</label>
 
                         <div class="border rounded p-3 bg-white">
-                            <div class="form-check mb-2" th:each="kurs : ${matching.kurse}">
+                            <div class="form-check mb-2" th:each="kurs : ${allKurse}">
                                 <input class="form-check-input" type="checkbox" name="kurse"
                                     th:id="${'kurs-' + #strings.replace(kurs,' ','_')}" th:value="${kurs}"
                                     th:checked="${param.kurse != null and #lists.contains(param.kurse, kurs)}">
@@ -64,7 +64,7 @@
                         <label class="form-label fw-semibold">Interessen</label>
 
                         <div class="border rounded p-3 bg-white">
-                            <div class="form-check mb-2" th:each="tag : ${matching.interessen}">
+                            <div class="form-check mb-2" th:each="tag : ${allInteressen}">
                                 <input class="form-check-input" type="checkbox" name="interessen"
                                     th:id="${'tag-' + #strings.replace(tag,' ','_')}" th:value="${tag}"
                                     th:checked="${param.interessen != null and #lists.contains(param.interessen, tag)}">

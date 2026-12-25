@@ -1,11 +1,9 @@
 package org.hhu.chatgpt.web;
 
-import java.util.Set;
-
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
-import org.hhu.chatgpt.config.annotations.AdminOnly;
-import org.hhu.chatgpt.domain.model.Betreuer;
+import org.hhu.chatgpt.web.annotations.AdminOnly;
+import org.hhu.chatgpt.web.form.BetreuerForm;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -31,7 +29,7 @@ public class AdminController {
     @GetMapping("/admin")
     @AdminOnly
     public String admin(Model model) {
-        model.addAttribute("betreuer", new Betreuer());
+        model.addAttribute("betreuer", new BetreuerForm());
         model.addAttribute("betreuerListe", betreuerReadService.list());
         return "admin/admin";
     }
@@ -39,7 +37,7 @@ public class AdminController {
     @PostMapping("/admin")
     @AdminOnly
     public String createBetreuer(
-            @Valid @ModelAttribute("betreuer") Betreuer betreuer,
+            @Valid @ModelAttribute("betreuer") BetreuerForm betreuer,
             BindingResult bindingResult, Model model) {
 
         if (bindingResult.hasErrors()) {
@@ -48,18 +46,7 @@ public class AdminController {
     return "admin/admin";
 }
 
-        Betreuer b = new Betreuer(
-                betreuer.getFachId(),
-                betreuer.getTitel(),
-                betreuer.getFirstName(),
-                betreuer.getLastName(),
-                betreuer.getEmail(),
-                null,
-                Set.of(),
-                Set.of()
-        );
-
-        boolean created = betreuerWriteService.create(b);
+        boolean created = betreuerWriteService.create(betreuer.toBetreuer(betreuer.getFachId()));
 
         if (!created) {
     bindingResult.rejectValue("fachId", "duplicate", "GitHub-Login existiert bereits");

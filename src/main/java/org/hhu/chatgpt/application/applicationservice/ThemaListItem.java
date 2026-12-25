@@ -1,4 +1,4 @@
-package org.hhu.chatgpt.domain.model;
+package org.hhu.chatgpt.application.applicationservice;
 
 import java.util.Set;
 

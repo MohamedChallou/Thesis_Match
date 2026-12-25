@@ -2,7 +2,7 @@ package org.hhu.chatgpt.web;
 
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
-import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
+import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.config.AppUserService;
 import org.hhu.chatgpt.config.RoleBasedSuccessHandler;
 import org.hhu.chatgpt.config.SecurityConfig;
@@ -10,6 +10,7 @@ import org.hhu.chatgpt.config.MethodSecurityConfig;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.Thema;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -19,7 +20,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.*;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
@@ -41,7 +44,7 @@ class BetreuerControllerMvcTest {
     BetreuerReadService betreuerReadService;
 
     @MockBean
-    BetreuerRepository betreuerRepository;
+    ThemaService themaService;
 
     @MockBean
     RoleBasedSuccessHandler successHandler;
@@ -57,14 +60,6 @@ class BetreuerControllerMvcTest {
         b.setTags(Set.of("AI", "ML"));
         b.setFachId(123456);
         return b;
-    }
-
-    private static Thema thema(UUID id) {
-        Thema t = new Thema();
-        t.setId(id);
-        t.setTags(Set.of());
-        t.setRequirements(Set.of());
-        return t;
     }
 
     @Test
@@ -99,7 +94,7 @@ class BetreuerControllerMvcTest {
 
         verify(betreuerReadService).findProfile(USER_ID);
         verifyNoInteractions(betreuerWriteService);
-        verifyNoInteractions(betreuerRepository);
+        verifyNoInteractions(themaService);
     }
 
     @Test
@@ -152,7 +147,7 @@ class BetreuerControllerMvcTest {
 
         verify(betreuerReadService).findProfile(USER_ID);
         verifyNoInteractions(betreuerWriteService);
-        verifyNoInteractions(betreuerRepository);
+        verifyNoInteractions(themaService);
     }
 
 
@@ -174,14 +169,14 @@ class BetreuerControllerMvcTest {
                         .param("lastName", "Mustermann")
                         .param("email", "max@example.com")
                         .param("tags", "ML")
-                        // WICHTIG: fachId ist @NotNull -> mitsenden!
-                        .param("fachId", "123456"))
+                        // Pflichtfeld im Formular, darf die eigene ID aber nicht überschreiben
+                        .param("fachId", "654321"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/profil"));
 
         verify(betreuerReadService).findProfile(USER_ID);
-        verify(betreuerWriteService).updateProfile(any(Betreuer.class));
-        verifyNoInteractions(betreuerRepository);
+        verify(betreuerWriteService).updateProfile(argThat(b -> b.getFachId().equals(123456)));
+        verifyNoInteractions(themaService);
     }
 
 
@@ -198,7 +193,7 @@ class BetreuerControllerMvcTest {
                 .andExpect(model().attributeExists("allTags"))
                 .andExpect(model().attributeExists("allRequirements"));
 
-        verifyNoInteractions(betreuerReadService, betreuerWriteService, betreuerRepository);
+        verifyNoInteractions(betreuerReadService, betreuerWriteService, themaService);
     }
 
     @Test
@@ -218,11 +213,11 @@ class BetreuerControllerMvcTest {
                 .andExpect(model().attributeExists("allRequirements"));
 
         verify(betreuerReadService).findProfile(USER_ID);
-        verifyNoInteractions(betreuerRepository);
+        verifyNoInteractions(themaService);
     }
 
     @Test
-    void createNewThema_valid_redirects_andSavesBetreuer() throws Exception {
+    void createNewThema_valid_redirects_andCallsService() throws Exception {
         Betreuer b = betreuerMitThemen(new HashSet<>());
         when(betreuerReadService.findProfile(USER_ID)).thenReturn(Optional.of(b));
 
@@ -239,15 +234,17 @@ class BetreuerControllerMvcTest {
                 .andExpect(redirectedUrl("/profil"));
 
         verify(betreuerReadService).findProfile(USER_ID);
-        verify(betreuerRepository).save(any(Betreuer.class));
+        ArgumentCaptor<Thema> gespeichert = ArgumentCaptor.forClass(Thema.class);
+        verify(themaService).addThema(eq(123456), gespeichert.capture());
+        assertThat(gespeichert.getValue().getTitle()).isEqualTo("Neues Thema");
+        assertThat(gespeichert.getValue().getTags()).containsExactlyInAnyOrder("AI", "ML");
+        assertThat(gespeichert.getValue().getRequirements()).containsExactly("Data Science");
     }
 
 
     @Test
-    void deleteThema_whenThemenSetNull_redirects_withoutSave() throws Exception {
-        Betreuer b = betreuerMitThemen(null);
-        when(betreuerReadService.findProfile(USER_ID)).thenReturn(Optional.of(b));
-
+    void deleteThema_redirects_andCallsServiceForOwnProfile() throws Exception {
+        when(betreuerReadService.findProfile(USER_ID)).thenReturn(Optional.of(betreuerMitThemen(Set.of())));
         UUID themaId = UUID.randomUUID();
 
         mockMvc.perform(post("/thema/" + themaId + "/delete")
@@ -258,49 +255,6 @@ class BetreuerControllerMvcTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/profil"));
 
-        verify(betreuerReadService).findProfile(USER_ID);
-        verifyNoInteractions(betreuerRepository);
-    }
-
-    @Test
-    void deleteThema_whenRemoved_saves_andRedirects() throws Exception {
-        UUID themaId = UUID.randomUUID();
-        Set<Thema> themen = new HashSet<>(Set.of(thema(themaId), thema(UUID.randomUUID())));
-        Betreuer b = betreuerMitThemen(themen);
-
-        when(betreuerReadService.findProfile(USER_ID)).thenReturn(Optional.of(b));
-
-        mockMvc.perform(post("/thema/" + themaId + "/delete")
-                        .with(oauth2Login()
-                                .authorities(new SimpleGrantedAuthority("ROLE_BETREUER"))
-                                .attributes(a -> a.putAll(Map.of("id", USER_ID))))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/profil"));
-
-        verify(betreuerReadService).findProfile(USER_ID);
-        verify(betreuerRepository).save(any(Betreuer.class));
-    }
-
-    @Test
-    void deleteThema_whenNotRemoved_doesNotSave_butRedirects() throws Exception {
-        Set<Thema> themen = new HashSet<>(Set.of(thema(UUID.randomUUID())));
-        Betreuer b = betreuerMitThemen(themen);
-
-        when(betreuerReadService.findProfile(USER_ID)).thenReturn(Optional.of(b));
-
-        UUID missingId = UUID.randomUUID();
-
-        mockMvc.perform(post("/thema/" + missingId + "/delete")
-                        .with(oauth2Login()
-                                .authorities(new SimpleGrantedAuthority("ROLE_BETREUER"))
-                                .attributes(a -> a.putAll(Map.of("id", USER_ID))))
-                        .with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/profil"));
-
-        verify(betreuerReadService).findProfile(USER_ID);
-        verifyNoInteractions(betreuerRepository);
+        verify(themaService).deleteThema(123456, themaId);
     }
 }
-

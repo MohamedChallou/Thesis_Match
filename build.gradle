@@ -26,7 +26,7 @@ dependencies {
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     runtimeOnly 'org.postgresql:postgresql'
 
-    testImplementation 'com.tngtech.archunit:archunit-junit5-engine:0.22.0' // zum testen der Onion-Architektur
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1' // zum Testen der Onion-Architektur, ab 1.x mit Unterstützung für Java 21
     runtimeOnly  "com.h2database:h2" // Testdatenbank für Spring Data JDBC Tests
 
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
