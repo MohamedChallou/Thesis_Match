@@ -12,6 +12,9 @@ public class Betreuer {
     private String email;
     private  String phone;
 
+    /** Stand beim Laden, um gleichzeitige Änderungen zu erkennen. Null, solange nicht gespeichert. */
+    private Integer version;
+
     private Set<String> tags = Set.of();
 
     private Set<Thema> themenSet = new HashSet<>();
@@ -54,9 +57,11 @@ public class Betreuer {
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
     public Integer getFachId() { return fachId; }
+    public Integer getVersion() { return version; }
     public Set<String> getTags() { return tags; }
     public Set<Thema> getThemenSet() {return themenSet;}
 
+    public void setVersion(Integer version) { this.version = version; }
     public void setTags(Set<String> tags) {this.tags = (tags == null) ? Set.of() : Set.copyOf(tags);}
 
     public void setThemenSet(Set<Thema> themenSet) {this.themenSet = (themenSet == null) ? new HashSet<>() : new HashSet<>(themenSet);}

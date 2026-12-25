@@ -228,7 +228,7 @@ class BetreuerControllerMvcTest {
                         .with(csrf())
                         .param("title", "Neues Thema")
                         .param("description", "Beschreibung")
-                        .param("tags", "AI", "ML")
+                        .param("tags", "KI", "ML")
                         .param("requirements", "Data Science"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/profil"));
@@ -237,7 +237,7 @@ class BetreuerControllerMvcTest {
         ArgumentCaptor<Thema> gespeichert = ArgumentCaptor.forClass(Thema.class);
         verify(themaService).addThema(eq(123456), gespeichert.capture());
         assertThat(gespeichert.getValue().getTitle()).isEqualTo("Neues Thema");
-        assertThat(gespeichert.getValue().getTags()).containsExactlyInAnyOrder("AI", "ML");
+        assertThat(gespeichert.getValue().getTags()).containsExactlyInAnyOrder("KI", "ML");
         assertThat(gespeichert.getValue().getRequirements()).containsExactly("Data Science");
     }
 

@@ -1,8 +1,10 @@
 package org.hhu.chatgpt.persistence;
 
+import org.hhu.chatgpt.application.applicationservice.KonfliktException;
 import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.Thema;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 import java.util.HashSet;
@@ -26,17 +28,24 @@ public class BetreuerRepositoryImpl implements BetreuerRepository {
                 .map(BetreuerDTO::getId)
                 .orElse(null);
 
-        BetreuerDTO dto = toBetreuerDTO(existingId, betreuer);
-        betreuerDaoRepository.save(dto);
+        boolean warGespeichert = betreuer.getVersion() != null;
+        if (warGespeichert != (existingId != null)) {
+            throw new KonfliktException("Betreuer wurde zwischenzeitlich angelegt oder gelöscht.");
+        }
+
+        try {
+            betreuerDaoRepository.save(toBetreuerDTO(existingId, betreuer));
+        } catch (OptimisticLockingFailureException e) {
+            throw new KonfliktException("Betreuer wurde zwischenzeitlich geändert.", e);
+        }
     }
 
     @Override
     public void delete(Betreuer betreuer) {
-        Optional<BetreuerDTO> existing = betreuerDaoRepository.findByFachId(betreuer.getFachId());
-        if (existing.isEmpty()) {
-            return;
-        }
-        betreuerDaoRepository.delete(existing.get());
+        // Über die ID ohne Versionsprüfung: Löschen geht gleichzeitigen Änderungen vor.
+        betreuerDaoRepository.findByFachId(betreuer.getFachId())
+                .map(BetreuerDTO::getId)
+                .ifPresent(betreuerDaoRepository::deleteById);
     }
 
     @Override
@@ -57,6 +66,7 @@ public class BetreuerRepositoryImpl implements BetreuerRepository {
     private BetreuerDTO toBetreuerDTO(Integer existingId, Betreuer b) {
         BetreuerDTO dto = new BetreuerDTO();
         dto.setId(existingId);
+        dto.setVersion(b.getVersion());
 
         dto.setFachId(b.getFachId());
         dto.setTitel(b.getTitel());
@@ -103,7 +113,7 @@ public class BetreuerRepositoryImpl implements BetreuerRepository {
                 .map(this::toDomainThema)
                 .collect(Collectors.toSet());
 
-        return new Betreuer(
+        Betreuer betreuer = new Betreuer(
                 dto.getFachId(),
                 dto.getTitel(),
                 dto.getFirstName(),
@@ -113,6 +123,8 @@ public class BetreuerRepositoryImpl implements BetreuerRepository {
                 tags,
                 themen
         );
+        betreuer.setVersion(dto.getVersion());
+        return betreuer;
     }
 
     private Thema toDomainThema(ThemaDTO dto) {

@@ -6,8 +6,10 @@ import java.util.Set;
 
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
+import org.hhu.chatgpt.application.applicationservice.KonfliktException;
 import org.hhu.chatgpt.application.applicationservice.ThemaListItem;
 import org.hhu.chatgpt.application.applicationservice.ThemaService;
+import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.Thema;
 import org.hhu.chatgpt.domain.model.VeranstaltungCatalog;
@@ -21,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,6 +39,7 @@ class BetreuerIntegrationTest {
     @Autowired BetreuerReadService readService;
     @Autowired BetreuerWriteService writeService;
     @Autowired ThemaService themaService;
+    @Autowired BetreuerRepository repository;
 
     @BeforeEach
     void setUp() {
@@ -94,6 +98,7 @@ class BetreuerIntegrationTest {
     void profilOhneTelefon() throws Exception {
         mockMvc.perform(post("/profil").with(login("ROLE_BETREUER")).with(csrf())
                         .param("fachId", "" + FACH_ID)
+                        .param("version", "" + betreuer().getVersion())
                         .param("titel", "Prof. Dr.")
                         .param("firstName", "Anna")
                         .param("lastName", "Muster")
@@ -133,5 +138,60 @@ class BetreuerIntegrationTest {
 
         assertThat(betreuer().getThemenSet()).singleElement()
                 .usingRecursiveComparison().isEqualTo(web);
+    }
+
+    @Test
+    @DisplayName("Ein veraltetes Profilformular überschreibt neuere Änderungen nicht.")
+    void veraltetesFormular() throws Exception {
+        Integer alteVersion = betreuer().getVersion();
+        Betreuer neuer = betreuer();
+        neuer.setLastName("Neu");
+        writeService.updateProfile(neuer);
+
+        mockMvc.perform(post("/profil").with(login("ROLE_BETREUER")).with(csrf())
+                        .param("fachId", "" + FACH_ID)
+                        .param("version", "" + alteVersion)
+                        .param("titel", "Dr.")
+                        .param("firstName", "Anna")
+                        .param("lastName", "Alt")
+                        .param("email", "anna@example.com"))
+                .andExpect(redirectedUrl("/profil"))
+                .andExpect(flash().attributeExists("message"));
+
+        assertThat(betreuer().getLastName()).isEqualTo("Neu");
+    }
+
+    @Test
+    @DisplayName("Speichern auf Basis eines veralteten Stands löst einen Konflikt aus.")
+    void gleichzeitigeAenderung() {
+        Betreuer erster = betreuer();
+        Betreuer zweiter = betreuer();
+        repository.save(erster);
+
+        assertThatThrownBy(() -> repository.save(zweiter)).isInstanceOf(KonfliktException.class);
+    }
+
+    @Test
+    @DisplayName("Löschen entfernt die Betreuungsperson mit ihren Themen.")
+    void loeschen() {
+        themaService.addThema(FACH_ID, new Thema("KI", "Text", Set.of("KI"), Set.of("Datenbanken")));
+
+        assertThat(writeService.deleteById(FACH_ID)).isTrue();
+
+        assertThat(readService.findProfile(FACH_ID)).isEmpty();
+        assertThat(themaService.getGefilterteThemen(null, null, null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Tags und Veranstaltungen außerhalb der Kataloge werden abgelehnt.")
+    void unbekannteKatalogwerte() throws Exception {
+        mockMvc.perform(post("/newThema").with(login("ROLE_BETREUER")).with(csrf())
+                        .param("title", "Thema")
+                        .param("tags", "Unsinn")
+                        .param("requirements", "Unsinn"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("thema", "tags", "requirements"));
+
+        assertThat(betreuer().getThemenSet()).isEmpty();
     }
 }

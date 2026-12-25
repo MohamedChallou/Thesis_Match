@@ -40,6 +40,10 @@ public class BetreuerForm {
             message = "Ungültiges Telefonnummernformat")
     private String phone;
 
+    /** Stand, den das Formular beim Öffnen gezeigt hat. */
+    private Integer version;
+
+    @AusKatalog(AusKatalog.Katalog.TAGS)
     private Set<String> tags = new HashSet<>();
 
     public static BetreuerForm from(Betreuer betreuer) {
@@ -50,13 +54,16 @@ public class BetreuerForm {
         form.lastName = betreuer.getLastName();
         form.email = betreuer.getEmail();
         form.phone = betreuer.getPhone();
+        form.version = betreuer.getVersion();
         form.setTags(betreuer.getTags());
         return form;
     }
 
     /** Die ID kommt vom Aufrufer, damit sie beim Bearbeiten nicht über das Formular geändert werden kann. */
     public Betreuer toBetreuer(Integer fachId) {
-        return new Betreuer(fachId, titel, firstName, lastName, email, phone, tags, Set.of());
+        Betreuer betreuer = new Betreuer(fachId, titel, firstName, lastName, email, phone, tags, Set.of());
+        betreuer.setVersion(version);
+        return betreuer;
     }
 
     public Integer getFachId() { return fachId; }
@@ -65,6 +72,7 @@ public class BetreuerForm {
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
+    public Integer getVersion() { return version; }
     public Set<String> getTags() { return tags; }
 
     public void setFachId(Integer fachId) { this.fachId = fachId; }
@@ -73,5 +81,6 @@ public class BetreuerForm {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
     public void setPhone(String phone) { this.phone = (phone == null || phone.isBlank()) ? null : phone; }
+    public void setVersion(Integer version) { this.version = version; }
     public void setTags(Set<String> tags) { this.tags = (tags == null) ? new HashSet<>() : new HashSet<>(tags); }
 }

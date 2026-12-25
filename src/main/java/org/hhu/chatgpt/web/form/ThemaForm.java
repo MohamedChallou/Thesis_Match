@@ -19,9 +19,11 @@ public class ThemaForm {
     private String description;
 
     @NotEmpty(message = "Bitte mindestens einen Tag auswählen.")
+    @AusKatalog(AusKatalog.Katalog.TAGS)
     private Set<String> tags = new HashSet<>();
 
     @NotEmpty(message = "Bitte mindestens eine Veranstaltung auswählen.")
+    @AusKatalog(AusKatalog.Katalog.VERANSTALTUNGEN)
     private Set<String> requirements = new HashSet<>();
 
     public Thema toThema() {

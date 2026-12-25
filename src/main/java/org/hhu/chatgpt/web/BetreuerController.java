@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
+import org.hhu.chatgpt.application.applicationservice.KonfliktException;
 import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.TagCatalog;
@@ -17,11 +18,13 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
 
@@ -104,6 +107,14 @@ public class BetreuerController {
     @PostMapping("/thema/{themaId}/delete")
     public String deleteThema(@PathVariable UUID themaId, @AuthenticationPrincipal OAuth2User user) {
         themaService.deleteThema(eigenesProfil(user).getFachId(), themaId);
+        return "redirect:/profil";
+    }
+
+    @ExceptionHandler(KonfliktException.class)
+    public String konflikt(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("message",
+                "Nicht gespeichert: Das Profil wurde zwischenzeitlich geändert. "
+                        + "Bitte prüfe den aktuellen Stand und wiederhole deine Änderung.");
         return "redirect:/profil";
     }
 
