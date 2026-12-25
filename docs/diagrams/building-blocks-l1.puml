@@ -5,14 +5,18 @@ top to bottom direction
 
 rectangle "Web Layer\n\nAdminController\nBetreuerController\nChatGptController" as Web
 
-rectangle "Application Layer\n\nBetreuerReadService\nBetreuerWriteService\nThemaService\nMatchingService\nAppUserService" as App
+rectangle "Application Layer\n\nBetreuerReadService\nBetreuerWriteService\nThemaService\nMatchingService\nBetreuerRepository (Interface)" as App
 
-rectangle "Domain Layer\n\nBetreuer\nThema\nMatching\nMatchingResult\nTagCatalog\nVeranstaltungCatalog\nVeranstaltungenListe" as Domain
+rectangle "Domain Layer\n\nBetreuer\nThema\nMatching\nMatchingResult\nTagCatalog\nVeranstaltungCatalog" as Domain
 
-rectangle "Persistence Adapter Layer\n\nBetreuerRepository (Interface)\nBetreuerRepositoryImpl\nBetreuerDaoRepository\nDTOs (BetreuerDTO, ThemaDTO, ...)" as Persistence
+rectangle "Persistence Adapter Layer\n\nBetreuerRepositoryImpl\nBetreuerDaoRepository\nDTOs (BetreuerDTO, ThemaDTO, ...)" as Persistence
+
+rectangle "Security Layer\n\nSecurityConfig\nMethodSecurityConfig\nAppUserService\nRoleBasedSuccessHandler" as Security
 
 Web --> App
+Security --> App
 App --> Domain
-Persistence --> Domain : implements interfaces
+Persistence --> App : implements BetreuerRepository
+Persistence --> Domain
 
 @enduml

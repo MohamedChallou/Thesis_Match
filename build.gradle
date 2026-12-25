@@ -19,6 +19,9 @@ repositories {
     mavenCentral()
 }
 
+// Ältere Versionen sprechen nicht mit Docker 29
+ext['testcontainers.version'] = '1.21.4'
+
 dependencies {
     implementation 'org.flywaydb:flyway-core' // für Datenbank-Migration-Script
     implementation 'org.springframework.boot:spring-boot-starter-data-jdbc' // für Spring Data JDBC
@@ -26,8 +29,10 @@ dependencies {
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     runtimeOnly 'org.postgresql:postgresql'
 
-    testImplementation 'com.tngtech.archunit:archunit-junit5-engine:0.22.0' // zum testen der Onion-Architektur
-    runtimeOnly  "com.h2database:h2" // Testdatenbank für Spring Data JDBC Tests
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1' // zum Testen der Onion-Architektur, ab 1.x mit Unterstützung für Java 21
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers' // PostgreSQL für Integrationstests
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
 
     implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
@@ -43,4 +48,8 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+spotbugs {
+    excludeFilter = file('config/spotbugs/exclude.xml')
 }

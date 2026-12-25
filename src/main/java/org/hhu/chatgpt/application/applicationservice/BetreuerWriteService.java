@@ -26,8 +26,15 @@ public class BetreuerWriteService {
     }
 
 
-    public void updateProfile(Betreuer updated) {
+    /** Übernimmt die Profildaten, die Themen bleiben unverändert. */
+    public boolean updateProfile(Betreuer updated) {
+        Optional<Betreuer> existing = repository.findByFachId(updated.getFachId());
+        if (existing.isEmpty()) {
+            return false;
+        }
+        updated.setThemenSet(existing.get().getThemenSet());
         repository.save(updated);
+        return true;
     }
 
 

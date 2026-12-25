@@ -1,14 +1,16 @@
 package org.hhu.chatgpt.applicationservice;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import org.hhu.chatgpt.application.applicationservice.ThemaListItem;
 import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.Thema;
-import org.hhu.chatgpt.domain.model.ThemaListItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -164,6 +166,61 @@ class ThemaServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).betreuerName()).isEqualTo("Anna Meyer");
         verify(repository).findAll();
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("Ein neues Thema wird der Betreuungsperson hinzugefügt und gespeichert.")
+    void test8() {
+        Thema vorhanden = thema("KI", "Desc", Set.of("AI"), Set.of("OS"));
+        Thema neu = thema("DB", "Desc", Set.of("DB"), Set.of("DB1"));
+        Betreuer b1 = betreuer(1, "Anna", "Meyer", Set.of(vorhanden));
+        when(repository.findByFachId(1)).thenReturn(Optional.of(b1));
+
+        boolean result = service.addThema(1, neu);
+
+        assertThat(result).isTrue();
+        assertThat(b1.getThemenSet()).containsExactlyInAnyOrder(vorhanden, neu);
+        verify(repository).save(b1);
+    }
+
+    @Test
+    @DisplayName("Für eine unbekannte Betreuungsperson wird kein Thema gespeichert.")
+    void test9() {
+        when(repository.findByFachId(1)).thenReturn(Optional.empty());
+
+        boolean result = service.addThema(1, thema("DB", "Desc", Set.of("DB"), Set.of("DB1")));
+
+        assertThat(result).isFalse();
+        verify(repository).findByFachId(1);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("Beim Löschen wird nur das angegebene Thema entfernt und danach gespeichert.")
+    void test10() {
+        Thema bleibt = thema("KI", "Desc", Set.of("AI"), Set.of("OS"));
+        Thema weg = thema("DB", "Desc", Set.of("DB"), Set.of("DB1"));
+        Betreuer b1 = betreuer(1, "Anna", "Meyer", Set.of(bleibt, weg));
+        when(repository.findByFachId(1)).thenReturn(Optional.of(b1));
+
+        boolean result = service.deleteThema(1, weg.getId());
+
+        assertThat(result).isTrue();
+        assertThat(b1.getThemenSet()).containsExactly(bleibt);
+        verify(repository).save(b1);
+    }
+
+    @Test
+    @DisplayName("Gehört das Thema nicht zur Betreuungsperson, wird nichts gespeichert.")
+    void test11() {
+        Betreuer b1 = betreuer(1, "Anna", "Meyer", Set.of(thema("KI", "Desc", Set.of("AI"), Set.of("OS"))));
+        when(repository.findByFachId(1)).thenReturn(Optional.of(b1));
+
+        boolean result = service.deleteThema(1, UUID.randomUUID());
+
+        assertThat(result).isFalse();
+        verify(repository).findByFachId(1);
         verifyNoMoreInteractions(repository);
     }
 }

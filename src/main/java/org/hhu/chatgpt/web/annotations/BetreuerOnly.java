@@ -1,4 +1,4 @@
-package org.hhu.chatgpt.config.annotations;
+package org.hhu.chatgpt.web.annotations;
 
 import org.springframework.security.access.annotation.Secured;
 
@@ -9,6 +9,7 @@ import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD,ElementType.TYPE})
-@Secured("ROLE_ADMIN")
-public @interface AdminOnly {
+@Secured("ROLE_BETREUER")
+
+public @interface BetreuerOnly {
 }

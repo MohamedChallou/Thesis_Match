@@ -1,38 +1,43 @@
 package org.hhu.chatgpt.architectureTest;
 
-import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import org.hhu.chatgpt.ChatGptApplication;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
-@AnalyzeClasses(packagesOf = ChatGptApplication.class, importOptions = ImportOption.DoNotIncludeTests.class)  //JUnit 5 Variante //zu testende Klassen
-
-//ArchUnit Test erzwingt eine Onion-Architektur
+@AnalyzeClasses(packagesOf = ChatGptApplication.class, importOptions = ImportOption.DoNotIncludeTests.class)
 public class ArchUnitTest {
 
+    // Abhängigkeiten zeigen nur von außen nach innen, Adapter kennen sich nicht gegenseitig.
+    // withOptionalLayers(true), weil es keine eigene Schicht für Domain Services gibt.
+    @ArchTest
+    static final ArchRule onion = onionArchitecture().withOptionalLayers(true)
+            .domainModels("..domain.model..")
+            .applicationServices("..application.applicationservice..")
+            .adapter("web", "..web..")
+            .adapter("persistence", "..persistence..")
+            .adapter("config", "..config..");
 
-        @ArchTest //Testet, dass Abhängigkeiten nur von außen nach innen zeigen // äußere Schichten dürfen innere verwenden // innere aber nicht äußere
-        ArchRule onion = onionArchitecture().withOptionalLayers(true) // we don't have domain services. So we need withOptionalLayers(true)
-                .domainModels("..domain.model..")
-                .applicationServices("..application.applicationservice..")
-                .adapter("web","..web..")                  //testet, dass web und persistance keine Abhängigkeit zueinander haben //Adpater der Infrastruktur dürfen keine Querreferenz haben
-                .adapter("persistence","..persistence..") //packages gehören zur selben Layer package
-                .adapter("config", "..config..");
+    // onionArchitecture() prüft nur eigene Klassen, daher wird die Framework-Freiheit separat geprüft.
+    @ArchTest
+    static final ArchRule domaeneIstFrameworkfrei = classes()
+            .that().resideInAPackage("..domain..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("java..", "..domain..");
 
-        // onion ist die ArchRule Instanz, welche die Regle definiert // muss in JUnit5 mit @ArchTest annotiert werden
-        // in JUnit 5 muss die Instanz/Regel nicht manuell auf die zu testenden Klassen aufgerufen werden
-        // kein onion.check(klassen);
+    // Von Spring kennt die Anwendungsschicht nur @Service.
+    @ArchTest
+    static final ArchRule anwendungsschichtKenntKeineTechnik = classes()
+            .that().resideInAPackage("..application..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage(
+                    "java..", "..domain..", "..application..", "org.springframework.stereotype..");
 
-    }
-
-
-
-
-
+    @ArchTest
+    static final ArchRule webGreiftNichtDirektAufRepositoriesZu = noClasses()
+            .that().resideInAPackage("..web..")
+            .should().dependOnClassesThat().resideInAPackage("..repository..");
+}

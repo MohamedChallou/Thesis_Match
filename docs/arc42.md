@@ -60,12 +60,11 @@ Die Anwendung ist als serverseitige Webanwendung mit Java und Spring Boot umgese
 - Framework: Spring Boot
 - Authentifizierung: GitHub OAuth2
 - Rollen: Admin, Betreuer, Studierende
-- Admin-Rollen aus Konfigurationsdatei
+- Admin-Rollen aus der Konfiguration (`SECURITY_ADMINS`)
 - Deployment über Docker Compose
-- Dateien im Dateisystem
-- Datenbank (z. B. PostgreSQL)
+- Datenbank: PostgreSQL
 - Architekturprüfung mit ArchUnit
-- Codequalität mit Checkstyle und SpotBugs
+- Codequalität mit SpotBugs
 
 ---
 
@@ -83,7 +82,6 @@ Externe Systeme:
 
 - GitHub OAuth
 - Datenbank
-- Dateisystem
 
 ---
 
@@ -146,8 +144,8 @@ Die Domäne bleibt frameworkfrei und gut testbar.
 
 ### Matching als Domain-Logik
 
-Matching wird über `Matching`, `MatchingService` und `MatchingResult` implementiert.  
-Die Logik liegt vollständig im Domain-/Application-Layer.
+Die Berechnung liegt vollständig in den Domänenklassen `Matching` und `MatchingResult`.  
+`MatchingService` lädt nur die Betreuenden und ruft die Domäne auf.
 
 ---
 
@@ -178,7 +176,8 @@ Siehe Datei:
 
 ### Web Layer
 Verarbeitet HTTP-Anfragen.  
-Enthält keine Geschäftslogik.
+Enthält keine Geschäftslogik und greift nur über die Application Services auf Daten zu.  
+Eingaben landen in Formularobjekten (`BetreuerForm`, `ThemaForm`) und werden dort validiert.
 
 ### Security Layer
 Konfiguriert OAuth2 und Rollen.  
@@ -188,8 +187,10 @@ Zugriff wird über Annotationen wie `@AdminOnly` geregelt.
 Orchestriert Anwendungsfälle wie:
 
 - Betreuer anlegen
-- Thema hinzufügen
+- Thema hinzufügen und löschen
 - Matching durchführen
+
+Definiert das Interface `BetreuerRepository`, das der Persistence Adapter implementiert.
 
 ### Domain Layer
 Enthält fachliche Logik:
@@ -200,7 +201,7 @@ Enthält fachliche Logik:
 - TagCatalog
 - VeranstaltungCatalog
 
-Diese Schicht ist unabhängig von Spring.
+Diese Schicht hängt nur vom JDK ab, nicht von Spring oder Jakarta Validation.
 
 ### Persistence Adapter
 Implementiert Repository-Interfaces.  
@@ -237,8 +238,10 @@ Container:
 - PostgreSQL
 
 Start:
-./gradlew bootJar
-docker compose up
+
+```bash
+docker compose up --build
+```
 
 Die Anwendung läuft serverseitig und wird über HTTP aufgerufen.
 
@@ -260,22 +263,22 @@ Die Anwendung läuft serverseitig und wird über HTTP aufgerufen.
 
 - Schreibzugriffe erfolgen über Services
 - Konsistenz über Aggregate Root
-- Empfehlung: Optimistic Locking
-- Konflikte werden sichtbar gemacht
+- Optimistic Locking: `Betreuer` trägt eine Version, die auch das Profilformular mitführt
+- Bei einem Konflikt wird nichts gespeichert, und die Betreuungsperson bekommt einen Hinweis
 
 ---
 
 ## 8.3 Validierung
 
 - Titel eines Themas darf nicht leer sein
-- Tags und Veranstaltungen über Kataloge validiert
+- Tags und Veranstaltungen werden beim Absenden gegen die Kataloge der Domäne geprüft
 
 ---
 
 ## 8.4 Testkonzept
 
 - Unit-Tests für Domain-Logik
-- Integrationstests für Repository & Security
+- Integrationstests für Repository & Security gegen PostgreSQL (Testcontainers)
 - AAA-Struktur
 - Tests prüfen Verhalten, keine Implementierungsdetails
 - Ziel: 80–90 % Testabdeckung
@@ -310,8 +313,8 @@ Die Anwendung läuft serverseitig und wird über HTTP aufgerufen.
 
 | Risiko | Maßnahme |
 |--------|----------|
-| Lost Updates | Versionierung |
-| Schichtenverletzung | ArchUnit |
+| Lost Updates | Optimistic Locking |
+| Schichtenverletzung | ArchUnit: Schichten, frameworkfreie Domäne, kein Repository-Zugriff aus dem Web Layer |
 | Zu große Aggregate | Regelmäßige DDD-Überprüfung |
 
 ---

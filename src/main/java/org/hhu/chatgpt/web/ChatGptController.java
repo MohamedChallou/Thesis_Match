@@ -1,16 +1,14 @@
 package org.hhu.chatgpt.web;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.MatchingService;
+import org.hhu.chatgpt.application.applicationservice.ThemaListItem;
 import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.domain.model.*;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,11 +37,7 @@ public class ChatGptController {
     }
 
     @GetMapping("/home")
-    public String home(OAuth2AuthenticationToken auth) {
-        OAuth2User user = auth.getPrincipal();
-        Integer id = user.getAttribute("id");
-        System.out.println(user);
-        System.out.println(id);
+    public String home() {
         return "student/home";
     }
 
@@ -103,11 +97,8 @@ public class ChatGptController {
             @RequestParam(name = "interessen", required = false) List<String> interessen,
             Model model) {
 
-        Matching matching = new Matching(
-                new ArrayList<>(VeranstaltungCatalog.ALL),
-                new ArrayList<>(TagCatalog.ALL)
-        );
-        model.addAttribute("matching", matching);
+        model.addAttribute("allKurse", VeranstaltungCatalog.ALL);
+        model.addAttribute("allInteressen", TagCatalog.ALL);
 
         List<String> safeKurse = (kurse == null) ? List.of() : kurse;
         List<String> safeInteressen = (interessen == null) ? List.of() : interessen;

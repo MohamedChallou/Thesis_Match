@@ -1,32 +1,30 @@
 package org.hhu.chatgpt.web;
 
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.hhu.chatgpt.application.applicationservice.BetreuerReadService;
 import org.hhu.chatgpt.application.applicationservice.BetreuerWriteService;
-import org.hhu.chatgpt.application.applicationservice.repository.BetreuerRepository;
-import org.hhu.chatgpt.config.annotations.AdminOrBetreuerOnly;
+import org.hhu.chatgpt.application.applicationservice.KonfliktException;
+import org.hhu.chatgpt.application.applicationservice.ThemaService;
 import org.hhu.chatgpt.domain.model.Betreuer;
 import org.hhu.chatgpt.domain.model.TagCatalog;
-import org.hhu.chatgpt.domain.model.Thema;
 import org.hhu.chatgpt.domain.model.VeranstaltungCatalog;
+import org.hhu.chatgpt.web.annotations.AdminOrBetreuerOnly;
+import org.hhu.chatgpt.web.form.BetreuerForm;
+import org.hhu.chatgpt.web.form.ThemaForm;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
 
@@ -36,25 +34,18 @@ public class BetreuerController {
 
     private final BetreuerWriteService betreuerWriteService;
     private final BetreuerReadService betreuerReadService;
-    private final BetreuerRepository betreuerRepository;
+    private final ThemaService themaService;
 
-    public BetreuerController(BetreuerWriteService betreuerWriteService, BetreuerReadService betreuerReadService, BetreuerRepository betreuerRepository) {
+    public BetreuerController(BetreuerWriteService betreuerWriteService, BetreuerReadService betreuerReadService,
+            ThemaService themaService) {
         this.betreuerWriteService = betreuerWriteService;
         this.betreuerReadService = betreuerReadService;
-        this.betreuerRepository = betreuerRepository;
+        this.themaService = themaService;
     }
 
     @GetMapping("/profil")
-    public String profil(Model model,
-            @AuthenticationPrincipal OAuth2User user) {
-        Integer id = user.getAttribute("id");
-        Optional<Betreuer> optionalBetreuer = Optional.ofNullable(betreuerReadService.findProfile(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Profil ist als Betreuer nicht gefunden. Bitte wenden Sie sich an den Administrator."
-        )));
-
-        Betreuer betreuer = optionalBetreuer.get();
+    public String profil(Model model, @AuthenticationPrincipal OAuth2User user) {
+        Betreuer betreuer = eigenesProfil(user);
         model.addAttribute("betreuer", betreuer);
         model.addAttribute("allTags", betreuer.getTags());
         model.addAttribute("themaListe", betreuer.getThemenSet());
@@ -64,48 +55,31 @@ public class BetreuerController {
 
     @GetMapping("/edit")
     public String edit(Model model, @AuthenticationPrincipal OAuth2User user) {
-        Integer id = user.getAttribute("id");
-        Optional<Betreuer> optionalBetreuer = Optional.ofNullable(betreuerReadService.findProfile(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Profil ist als Betreuer nicht gefunden. Bitte wenden Sie sich an den Administrator."
-        )));
-
-        Betreuer betreuer = optionalBetreuer.get();
-        model.addAttribute("betreuer", betreuer);
+        model.addAttribute("betreuer", BetreuerForm.from(eigenesProfil(user)));
         model.addAttribute("allTags", TagCatalog.ALL);
         return "betreuer/edit";
     }
 
     @PostMapping("/profil")
-    public String updateProfile(@Valid @ModelAttribute Betreuer betreuer,
+    public String updateProfile(@Valid @ModelAttribute("betreuer") BetreuerForm form,
             BindingResult bindingResult,
             Model model,
             @AuthenticationPrincipal OAuth2User user) {
 
-        Integer id = user.getAttribute("id");
-
-        Betreuer oldBetreuer = betreuerReadService.findProfile(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Profil ist als Betreuer nicht gefunden. Bitte wenden Sie sich an den Administrator."
-        ));
+        Integer fachId = eigenesProfil(user).getFachId();
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("allTags", TagCatalog.ALL);
             return "betreuer/edit";
         }
 
-        betreuer.setFachId(oldBetreuer.getFachId());
-        betreuer.setThemenSet(oldBetreuer.getThemenSet());
-
-        betreuerWriteService.updateProfile(betreuer);
+        betreuerWriteService.updateProfile(form.toBetreuer(fachId));
         return "redirect:/profil";
     }
 
     @GetMapping("/newThema")
     public String newThema(Model model) {
-        model.addAttribute("thema", new Thema());
+        model.addAttribute("thema", new ThemaForm());
         model.addAttribute("allTags", TagCatalog.ALL);
         model.addAttribute("allRequirements", VeranstaltungCatalog.ALL);
         return "thema/newThema";
@@ -113,26 +87,12 @@ public class BetreuerController {
 
     @PostMapping("/newThema")
     public String createNewThema(
-            @Valid @ModelAttribute("thema") Thema thema,
+            @Valid @ModelAttribute("thema") ThemaForm form,
             BindingResult bindingResult,
-            @RequestParam(name = "tags", required = false) List<String> tags,
             @AuthenticationPrincipal OAuth2User user,
-            Model model
-    ) {
-        Integer id = user.getAttribute("id");
+            Model model) {
 
-        Betreuer betreuer = betreuerReadService.findProfile(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Profil ist als Betreuer nicht gefunden. Bitte wenden Sie sich an den Administrator."
-        ));
-
-        // convert checkbox list -> Set
-        thema.setTags(tags == null ? Set.of() : new LinkedHashSet<>(tags));
-
-        if (thema.getRequirements() == null) {
-            thema.setRequirements(Set.of());
-        }
+        Integer fachId = eigenesProfil(user).getFachId();
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("allTags", TagCatalog.ALL);
@@ -140,36 +100,29 @@ public class BetreuerController {
             return "thema/newThema";
         }
 
-        if (betreuer.getThemenSet() == null) {
-            betreuer.setThemenSet(new HashSet<>());
-        }
-
-        betreuer.getThemenSet().add(thema);
-        betreuerRepository.save(betreuer);
-
+        themaService.addThema(fachId, form.toThema());
         return "redirect:/profil";
     }
 
     @PostMapping("/thema/{themaId}/delete")
-    public String deleteThema(@PathVariable UUID themaId,
-            @AuthenticationPrincipal OAuth2User user) {
-
-        Integer fachId = user.getAttribute("id");
-
-        Betreuer betreuer = betreuerReadService.findProfile(fachId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
-        if (betreuer.getThemenSet() == null) {
-            return "redirect:/profil";
-        }
-
-        boolean removed = betreuer.getThemenSet().removeIf(t -> themaId.equals(t.getId()));
-
-        if (removed) {
-            betreuerRepository.save(betreuer);
-        }
-
+    public String deleteThema(@PathVariable UUID themaId, @AuthenticationPrincipal OAuth2User user) {
+        themaService.deleteThema(eigenesProfil(user).getFachId(), themaId);
         return "redirect:/profil";
     }
 
+    @ExceptionHandler(KonfliktException.class)
+    public String konflikt(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("message",
+                "Nicht gespeichert: Das Profil wurde zwischenzeitlich geändert. "
+                        + "Bitte prüfe den aktuellen Stand und wiederhole deine Änderung.");
+        return "redirect:/profil";
+    }
+
+    private Betreuer eigenesProfil(OAuth2User user) {
+        Integer id = user.getAttribute("id");
+        return betreuerReadService.findProfile(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Profil ist als Betreuer nicht gefunden. Bitte wenden Sie sich an den Administrator."));
+    }
 }

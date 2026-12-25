@@ -1,4 +1,3 @@
-cat > docs/diagrams/context.puml <<'EOF'
 @startuml
 title Kontextdiagramm – Thesis-Matching-Plattform
 left to right direction
@@ -11,15 +10,12 @@ actor "Admin" as Admin
 rectangle "Thesis-Matching-System\n(Spring Boot)" as System
 
 cloud "GitHub OAuth" as GitHub
-database "Datenbank\n(z.B. PostgreSQL)" as DB
-folder "Dateisystem\nUploads" as FS
+database "Datenbank\n(PostgreSQL)" as DB
 
 Student --> System : Suchen/Filtern/\nMatching nutzen
-Supervisor --> System : Profil/Themen pflegen\nDateien hochladen
-Admin --> System : Betreuer anlegen\nRollen verwalten
+Supervisor --> System : Profil/Themen pflegen
+Admin --> System : Betreuer anlegen\nBetreuer löschen
 
 System --> GitHub : OAuth2 Login
-System --> DB : Persistenz (DTO/JPA)
-System --> FS : Datei speichern/lesen
+System --> DB : Persistenz (Spring Data JDBC)
 @enduml
-EOF

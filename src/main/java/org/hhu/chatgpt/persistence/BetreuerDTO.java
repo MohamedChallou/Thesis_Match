@@ -1,6 +1,7 @@
 package org.hhu.chatgpt.persistence;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
@@ -13,6 +14,9 @@ public class BetreuerDTO {
 
     @Id
     private Integer id;
+
+    @Version
+    private Integer version;
 
     private Integer fachId;
     private String titel;
@@ -35,6 +39,14 @@ public class BetreuerDTO {
 
     public void setId(Integer id) {
         this.id = id;
+    }
+
+    public Integer getVersion() {
+        return version;
+    }
+
+    public void setVersion(Integer version) {
+        this.version = version;
     }
 
     public Integer getFachId() {
