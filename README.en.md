@@ -6,7 +6,9 @@
 
 A web application that matches students with thesis topics and supervisors. Students enter the courses they have passed and their interests, and get a list of topics sorted by how well they match. The user interface is in German.
 
-Built as a team project in the course Programmierpraktikum 2 at Heinrich Heine University Düsseldorf (winter semester 2025/26) and revised since. The [contributors page](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors) shows who worked on what.
+Built as a team project in the course Programmierpraktikum 2 at Heinrich Heine University Düsseldorf (winter semester 2025/26) and revised since.
+
+**My part in the team:** database integration, separating the domain from persistence, the application services and the ArchUnit test. The [contributors page](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors) lists everyone involved.
 
 ![Matching results](docs/screenshots/matching.png)
 

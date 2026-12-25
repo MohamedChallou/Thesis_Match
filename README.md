@@ -6,7 +6,9 @@
 
 Webanwendung, die Studierende mit passenden Themen und Betreuenden für ihre Abschlussarbeit zusammenbringt. Studierende geben bestandene Kurse und Interessen an und erhalten eine nach Übereinstimmung sortierte Liste von Themen.
 
-Entstanden als Teamprojekt im Programmierpraktikum 2 an der Heinrich-Heine-Universität Düsseldorf (Wintersemester 2025/26) und danach weiter überarbeitet. Wer woran gearbeitet hat, zeigt die [Übersicht der Beitragenden](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors).
+Entstanden als Teamprojekt im Programmierpraktikum 2 an der Heinrich-Heine-Universität Düsseldorf (Wintersemester 2025/26) und danach weiter überarbeitet.
+
+**Mein Anteil im Team:** Datenbankanbindung, Trennung von Domäne und Persistenz, Application Services und der ArchUnit-Test. Alle Beteiligten zeigt die [Übersicht der Beitragenden](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors).
 
 ![Ergebnisse des Matchings](docs/screenshots/matching.png)
 
