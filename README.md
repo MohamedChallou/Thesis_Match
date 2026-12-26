@@ -8,7 +8,7 @@ Webanwendung, die Studierende mit passenden Themen und Betreuenden für ihre Abs
 
 Entstanden als Teamprojekt im Programmierpraktikum 2 an der Heinrich-Heine-Universität Düsseldorf (Wintersemester 2025/26) und danach weiter überarbeitet.
 
-**Mein Anteil im Team:** Datenbankanbindung, Trennung von Domäne und Persistenz, Application Services und der ArchUnit-Test. Alle Beteiligten zeigt die [Übersicht der Beitragenden](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors).
+**Mein Anteil im Team:** Datenbankanbindung, Trennung von Domäne und Persistenz, Application Services, der ArchUnit-Test und erste Fassungen mehrerer HTML-Seiten mit Thymeleaf. Alle Beteiligten zeigt die [Übersicht der Beitragenden](https://github.com/MohamedChallou/Thesis_Match/graphs/contributors).
 
 ![Ergebnisse des Matchings](docs/screenshots/matching.png)
 
